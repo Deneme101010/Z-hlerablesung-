@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F4E78"><title>Zählerablesung</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zähler">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.35 system-ui,Roboto,sans-serif;background:#f4f6f8;color:#222;padding-bottom:150px}
+header{position:sticky;top:0;z-index:5;background:#1F4E78;color:#fff;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+header h1{margin:0 0 8px;font-size:17px}
+.top{display:flex;gap:8px}
+.top label{flex:1;font-size:11px;opacity:.9}
+.top select,.top input{width:100%;margin-top:2px;padding:10px;font-size:17px;border:0;border-radius:8px;background:#FFF2CC;color:#222}
+main{padding:10px}
+details{background:#fff;border-radius:12px;margin-bottom:12px;box-shadow:0 1px 3px #0002;overflow:hidden}
+summary{list-style:none;padding:14px;font-weight:700;color:#1F4E78;font-size:16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary small{display:block;font-weight:400;color:#666;font-size:12px}
+summary:after{content:"▾";font-size:18px}
+details[open] summary:after{content:"▴"}
+.m{border-top:1px solid #eee;padding:10px 14px}
+.m .n{font-weight:600;font-size:15px}
+.nb{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:6px;background:#e3eefa;color:#1F4E78;font-size:13px;font-weight:700}
+.nb:empty{display:none}
+.tag{font-size:11px;color:#2e7d32;font-weight:600}
+.tag.gw{color:#b26a00}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.f .full{grid-column:1/3}
+.f label{font-size:11px;color:#555;display:block}
+.f input{width:100%;padding:11px 8px;font-size:17px;border:1px solid #bbb;border-radius:8px;background:#FFF2CC}
+.f input.nr{background:#fff;font-weight:700;border:2px solid #1F4E78}
+.f input.vj{background:#fff}
+.u{font-size:13px;color:#555}
+.res{margin-top:8px;padding:9px 10px;border-radius:8px;background:#e8f5e9;color:#1b5e20;font-size:14px}
+.res.neg{background:#ffebee;color:#b71c1c}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px;font-weight:600;color:#b26a00}
+.chk input{width:20px;height:20px}
+.wb{margin-top:8px;padding:8px;background:#fff8e1;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wb label{font-size:11px;color:#555;display:block}
+.wb input{width:100%;padding:10px 8px;font-size:16px;border:1px solid #bbb;border-radius:8px;background:#fff}
+.wb .full{grid-column:1/3}
+.tools{padding:0 10px}
+.tools button{width:100%;padding:13px;margin:6px 0;border:0;border-radius:10px;background:#607d8b;color:#fff;font-size:15px}
+.tools button.pb{background:#2e7d32;font-weight:700}
+.tools button.pd{background:#b71c1c;font-weight:700}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #ccc;z-index:6}
+#sv{width:100%;padding:14px;border:0;border-radius:10px;background:#1F4E78;color:#fff;font-size:17px;font-weight:700}
+#sv.dirty{background:#c62828}
+#toast{display:none;position:fixed;left:10px;right:10px;bottom:80px;background:#222;color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;z-index:9}
+#pr{display:none}
+@media print{
+ @page{size:A4;margin:12mm}
+ body{background:#fff;padding:0;font-size:11px}
+ header,main,.tools,#bar,#toast{display:none!important}
+ #pr{display:block}
+ #pr h2{margin:0 0 4px;font-size:15px;color:#1F4E78}
+ #pr .info{margin-bottom:6px;font-size:11px}
+ #pr h3{margin:8px 0 2px;font-size:12px;background:#1F4E78;color:#fff;padding:3px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #pr table{width:100%;border-collapse:collapse;page-break-inside:avoid}
+ #pr td,#pr th{border:1px solid #888;padding:2px 5px;font-size:10.5px;text-align:left}
+ #pr td.v{text-align:right}
+ #pr td.b{font-weight:700}
+ #pr td.wx{font-size:10px;background:#fff8e1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body>
+<header><h1>Zählerablesung</h1>
+<div class="top"><label>Jahr<select id="year"></select></label><label>Ablesedatum<input type="date" id="dt"></label></div></header>
+<main id="main"></main>
+<div class="tools"><button class="pb" onclick="prn()">🖨 Drucken</button><button class="pd" onclick="pdfD()">📄 PDF herunterladen</button><button onclick="exp()">Sicherung (Download)</button><button onclick="document.getElementById('f').click()">Sicherung laden</button><input type="file" id="f" accept=".json" hidden onchange="imp(this)"></div>
+<div id="pr"></div>
+<div id="bar"><button id="sv" onclick="saveD()">Speichern</button></div><div id="toast"></div>
+<script>
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+const MENUS=[{"id":"nk","name":"Nebenkosten","meters":[["hz","Hauptzähler Wasser","2000865912","m³"],["z0","Wasserzähler Erdgeschoss","43235","m³"],["z1","Wasserzähler 1. Stock","74235","m³"],["z2","Wasserzähler 2. Stock","8120051","m³"],["be","Boiler Erdgeschoss (eigener)","","m³"],["bg","Boiler 1.+2. Stock (gemeinsam)","","m³"],["ha","Warmwasserzähler 1. Stock","","m³"]]},{"id":"ho","name":"Heizöl & Warmwasser","meters":[["w1","Wärmezähler 1. Stock","2006-239992","kWh"],["h1","Heizungswasser 1. Stock","2006-239992","m³"],["w2","Wärmezähler 2. Stock","2006-264172","kWh"],["h2","Heizungswasser 2. Stock","2006-264172","m³"],["bg","Boiler 1.+2. Stock (gemeinsam)","","m³"],["ha","Warmwasserzähler 1. Stock","","m³"]]},{"id":"el","name":"Heizungsstrom","meters":[["st","Heizungsstrom Zwischenzähler","8142806","kWh"]]}];
+const ALLM={};MENUS.forEach(M=>M.meters.forEach(m=>ALLM[m[0]]=m));
+const K="zaehler_v3";let D={};try{D=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}
+D.nums=D.nums||{};D.r=D.r||{};D.d=D.d||{};D.w=D.w||{};D.v=D.v||{};
+const $=i=>document.getElementById(i);
+let dirty=false;
+function mark(){dirty=true;$("sv").classList.add("dirty");$("sv").textContent="Speichern ● (nicht gespeichert)"}
+function saveD(){try{localStorage.setItem(K,JSON.stringify(D));dirty=false;$("sv").classList.remove("dirty");$("sv").textContent="Speichern";msg("Gespeichert ✔")}catch(e){msg("Speichern nicht möglich: Datei mit Chrome/Safari öffnen")}}
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=""}});
+function msg(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(msg.t);msg.t=setTimeout(()=>e.style.display="none",3000)}
+const ys=$("year");for(let y=2026;y<=2050;y++)ys.add(new Option(y,y));
+let ly=null;try{ly=localStorage.getItem(K+"_y")}catch(e){}
+ys.value=ly||"2026";
+const shared=id=>MENUS.filter(m=>m.meters.some(x=>x[0]===id)).length>1;
+let open_={nk:true,ho:true,el:true};
+function sync(sel,k,v,el){document.querySelectorAll(sel).forEach(x=>{if(x!==el&&x.dataset.k===k)x.value=v})}
+const gw=(y,id)=>D.w[y+"|"+id]||{};
+const dd=s=>s?s.split("-").reverse().join("."):"";
+const FL=["on_nr","o_end","nn_nr","n_start","dt"];
+const hasW=w=>!!(w&&(w.on||FL.some(f=>w[f])));
+const num=s=>{const v=parseFloat(s);return isNaN(v)?null:v};
+const fmt=v=>v===null?"–":(Math.round(v*1000)/1000).toLocaleString("de-DE",{maximumFractionDigits:3});
+const zn=(id)=>D.nums[id]!==undefined?D.nums[id]:ALLM[id][2];
+function pv(y,id){return D.r[(+y-1)+"|"+id]||""}
+function vs(y,id){const v=D.v[y+"|"+id];return(v!==undefined&&v!=="")?v:pv(y,id)}
+function calc(y,m){const id=m[0],w=gw(y,id),p=num(vs(y,id)),e=num(D.r[y+"|"+id]);
+ if(hasW(w)){const oe=num(w.o_end),ns=num(w.n_start);
+  const a=(oe!==null&&p!==null)?oe-p:null,n=(e!==null&&ns!==null)?e-ns:null;
+  return {a,n,t:(a!==null&&n!==null)?a+n:null,w:true}}
+ return {a:null,n:null,t:(e!==null&&p!==null)?e-p:null,w:false}}
+function updRes(){const y=ys.value;document.querySelectorAll(".res").forEach(el=>{
+ const m=ALLM[el.dataset.id],c=calc(y,m),neg=(c.t!==null&&c.t<0)||(c.a!==null&&c.a<0)||(c.n!==null&&c.n<0);
+ el.className="res"+(neg?" neg":"");
+ el.innerHTML=`Verbrauch ${y}: <b>${fmt(c.t)} ${m[3]}</b>`+(c.w?` &nbsp;(alt ${fmt(c.a)} + neu ${fmt(c.n)})`:"")+(neg?" ⚠ negativ – Werte prüfen":"")})}
+function updNb(){document.querySelectorAll(".nb").forEach(e=>{const v=zn(e.dataset.id);e.textContent=v?"Nr. "+v:""})}
+function draw(){
+ const y=ys.value;try{localStorage.setItem(K+"_y",y)}catch(e){}
+ $("dt").value=D.d[y]||"";
+ $("main").innerHTML="";
+ MENUS.forEach(M=>{
+  const d=document.createElement("details");d.open=open_[M.id];d.ontoggle=()=>open_[M.id]=d.open;
+  d.innerHTML=`<summary><span>${M.name}<small>${M.meters.length} Zähler</small></span></summary>`;
+  M.meters.forEach(m=>{
+   const id=m[0],key=y+"|"+id,w=gw(y,id),on=hasW(w),div=document.createElement("div");div.className="m";
+   div.innerHTML=`<div class="n">${m[1]}${shared(id)?' <span class="tag">● gemeinsam</span>':''}${on?' <span class="tag gw">● Zähler gewechselt</span>':''}<br><span class="nb" data-id="${id}"></span></div>
+   <div class="f"><div><label>Vorjahresstand 31.12.${+y-1} <span class="u">(${m[3]})</span></label><input class="vj" type="number" inputmode="decimal" step="any" min="0"></div>
+   <div><label>Ablesung 31.12.${y}${on?" (neuer Zähler)":""} <span class="u">(${m[3]})</span></label><input class="r" type="number" inputmode="decimal" step="any" min="0"></div>
+   <div class="full"><label>Zählernummer${on?" (aktueller Zähler)":""}</label><input class="nr" type="text" placeholder="Zählernummer eintragen"></div></div>
+   <label class="chk"><input type="checkbox" class="wc"${on?" checked":""}> Zähler gewechselt (alt / neu)</label>
+   ${on?`<div class="wb">
+    <div><label>Alter Zähler – Nr.</label><input class="wi" data-f="on_nr" type="text"></div>
+    <div><label>Alter Zähler – Endstand (${m[3]})</label><input class="wi" data-f="o_end" type="number" inputmode="decimal" step="any"></div>
+    <div><label>Neuer Zähler – Nr.</label><input class="wi" data-f="nn_nr" type="text"></div>
+    <div><label>Neuer Zähler – Anfangsstand (${m[3]})</label><input class="wi" data-f="n_start" type="number" inputmode="decimal" step="any"></div>
+    <div class="full"><label>Wechseldatum</label><input class="wi" data-f="dt" type="date"></div></div>`:""}
+   <div class="res" data-id="${id}"></div>`;
+   const r=div.querySelector(".r"),no=div.querySelector(".nr"),vj=div.querySelector(".vj");
+   r.value=D.r[key]||"";no.value=zn(id);
+   vj.value=D.v[key]||"";vj.placeholder=pv(y,id)||"";
+   r.dataset.k=key;no.dataset.k=id;vj.dataset.k=key;
+   r.oninput=()=>{D.r[key]=r.value;mark();sync(".r",key,r.value,r);updRes()};
+   vj.oninput=()=>{D.v[key]=vj.value;mark();sync(".vj",key,vj.value,vj);updRes()};
+   no.oninput=()=>{D.nums[id]=no.value;mark();sync(".nr",id,no.value,no);updNb()};
+   div.querySelector(".wc").onchange=e=>{
+    if(e.target.checked){D.w[key]=D.w[key]||{};D.w[key].on=true}
+    else{if(FL.some(f=>(D.w[key]||{})[f])&&!confirm("Wechsel-Daten löschen?")){e.target.checked=true;return}delete D.w[key]}
+    mark();draw()};
+   div.querySelectorAll("input.wi").forEach(i=>{const f=i.dataset.f;i.dataset.k=key;i.value=w[f]||"";
+    i.oninput=()=>{D.w[key]=D.w[key]||{};D.w[key].on=true;D.w[key][f]=i.value;mark();
+     document.querySelectorAll("input.wi").forEach(x=>{if(x!==i&&x.dataset.k===key&&x.dataset.f===f)x.value=i.value});updRes()}});
+   d.appendChild(div)});
+  $("main").appendChild(d)});
+ updRes();updNb()}
+ys.onchange=draw;$("dt").onchange=()=>{D.d[ys.value]=$("dt").value;mark()};
+function exp(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="zaehler_sicherung.json";a.click()}
+function imp(i){const f=i.files[0];if(!f)return;f.text().then(t=>{D=JSON.parse(t);D.nums=D.nums||{};D.r=D.r||{};D.d=D.d||{};D.w=D.w||{};D.v=D.v||{};mark();draw();msg("Geladen – bitte Speichern drücken")})}
+function gv(y,m){return [D.r[y+"|"+m[0]]||"",zn(m[0])]}
+function fd(y){const dt=D.d[y]||"";return dt?dd(dt):"31.12."+y}
+function wl(y,m){const w=gw(y,m[0]);if(!hasW(w))return null;const q=v=>(v===undefined||v==="")?"–":v,u=m[3],c=calc(y,m),p=vs(y,m[0]);
+ return [`Zählerwechsel${w.dt?" am "+dd(w.dt):""}  ·  Verbrauch gesamt = alt + neu = ${fmt(c.t)} ${u}`,
+  `ALT: Nr. ${q(w.on_nr)} · von ${q(p)} bis Endstand ${q(w.o_end)} = ${fmt(c.a)} ${u}`,
+  `NEU: Nr. ${q(w.nn_nr)} · von Anfangsstand ${q(w.n_start)} bis ${q(D.r[y+"|"+m[0]])} = ${fmt(c.n)} ${u}`]}
+function prn(){
+ const y=ys.value;
+ let h=`<h2>Zählerablesung ${y}</h2><div class="info">Ablesedatum: <b>${fd(y)}</b></div>`;
+ MENUS.forEach(M=>{
+  h+=`<h3>${M.name}</h3><table><tr><th>Zähler</th><th style="width:19%">Zählernummer</th><th>Vorjahr 31.12.${+y-1}</th><th>Ablesung 31.12.${y}</th><th>Verbrauch</th><th>Einheit</th></tr>`;
+  M.meters.forEach(m=>{const [v,no]=gv(y,m),t=wl(y,m),c=calc(y,m);
+   h+=`<tr><td>${m[1]}</td><td class="b">${no||"–"}</td><td class="v">${vs(y,m[0])}</td><td class="v">${v}</td><td class="v b">${c.t===null?"":fmt(c.t)}</td><td>${m[3]}</td></tr>`;
+   if(t)h+=`<tr><td class="wx" colspan="6"><b>${t[0]}</b><br>${t[1]}<br>${t[2]}</td></tr>`});
+  h+=`</table>`});
+ $("pr").innerHTML=h;window.print();
+}
+function pdfD(){
+ const y=ys.value,W=1654,L=80,R=W-80,RH=68,WH=110;
+ let H=190;MENUS.forEach(M=>{H+=58+48+30;M.meters.forEach(m=>H+=wl(y,m)?RH+WH:RH)});H=Math.max(2339,H+60);
+ const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+ const F="system-ui,Roboto,Arial,sans-serif";
+ x.fillStyle="#fff";x.fillRect(0,0,W,H);x.textBaseline="middle";
+ const cx=[L,L+450,L+760,L+940,L+1120,L+1350,R];
+ let t=70;
+ x.fillStyle="#1F4E78";x.font="bold 46px "+F;x.fillText("Zählerablesung "+y,L,t);t+=60;
+ x.fillStyle="#222";x.font="30px "+F;x.fillText("Ablesedatum: "+fd(y),L,t);t+=60;
+ const cell=(txt,i,yy,al)=>{x.textAlign=al||"left";x.fillText(txt,al==="right"?cx[i+1]-12:cx[i]+12,yy);x.textAlign="left"};
+ MENUS.forEach(M=>{
+  x.fillStyle="#1F4E78";x.fillRect(L,t,R-L,58);
+  x.fillStyle="#fff";x.font="bold 30px "+F;x.fillText(M.name,L+14,t+29);t+=58;
+  x.fillStyle="#e3e8ee";x.fillRect(L,t,R-L,48);x.fillStyle="#222";x.font="bold 21px "+F;
+  ["Zähler","Zählernummer","Vorjahr","Ablesung","Verbrauch","Einheit"].forEach((s,i)=>cell(s,i,t+24));t+=48;
+  M.meters.forEach(m=>{const [v,no]=gv(y,m),wx=wl(y,m),cc=calc(y,m),rh=wx?RH+WH:RH;
+   if(wx){x.fillStyle="#fff8e1";x.fillRect(L,t+RH,R-L,WH)}
+   x.fillStyle="#222";x.font="25px "+F;cell(m[1],0,t+34);
+   x.font="bold 27px "+F;cell(no||"–",1,t+34);
+   x.font="24px "+F;
+   cell(String(vs(y,m[0])),2,t+34,"right");
+   cell(String(v),3,t+34,"right");
+   x.font="bold 28px "+F;cell(cc.t===null?"":fmt(cc.t),4,t+34,"right");
+   x.font="24px "+F;cell(m[3],5,t+34);
+   if(wx){x.fillStyle="#7a4a00";x.font="bold 24px "+F;x.fillText(wx[0],L+14,t+RH+20);
+    x.font="24px "+F;x.fillText(wx[1],L+14,t+RH+54);x.fillText(wx[2],L+14,t+RH+88)}
+   x.strokeStyle="#888";x.lineWidth=2;x.strokeRect(L,t,R-L,rh);
+   cx.slice(1,6).forEach(px=>{x.beginPath();x.moveTo(px,t);x.lineTo(px,t+RH);x.stroke()});
+   if(wx){x.beginPath();x.moveTo(L,t+RH);x.lineTo(R,t+RH);x.stroke()}
+   t+=rh});
+  t+=30});
+ const b=atob(c.toDataURL("image/jpeg",.93).split(",")[1]),img=new Uint8Array(b.length);
+ for(let i=0;i<b.length;i++)img[i]=b.charCodeAt(i);
+ const s=Math.min(595/W,842/H),pw=(W*s).toFixed(2),ph=(H*s).toFixed(2),py=(842-H*s).toFixed(2);
+ const en=new TextEncoder(),parts=[],o=[];let n=0;
+ const add=d=>{if(typeof d==="string")d=en.encode(d);parts.push(d);n+=d.length};
+ const cs=`q ${pw} 0 0 ${ph} 0 ${py} cm /Im0 Do Q`;
+ add("%PDF-1.4\n");
+ o[1]=n;add("1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n");
+ o[2]=n;add("2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n");
+ o[3]=n;add("3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>endobj\n");
+ o[4]=n;add(`4 0 obj<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>stream\n`);add(img);add("\nendstream endobj\n");
+ o[5]=n;add(`5 0 obj<</Length ${cs.length}>>stream\n${cs}\nendstream endobj\n`);
+ const xr=n;let xs="xref\n0 6\n0000000000 65535 f \n";
+ for(let i=1;i<=5;i++)xs+=String(o[i]).padStart(10,"0")+" 00000 n \n";
+ add(xs+`trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(parts,{type:"application/pdf"}));
+ a.download="Zaehlerablesung_"+y+".pdf";a.click();msg("PDF erstellt ✔");
+}
+draw();
+</script></body></html>
